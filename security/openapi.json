@@ -1,0 +1,231 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "BT Restaurant POS API",
+    "version": "1.0.0",
+    "description": "API REST para gestión de ventas, mesas, cocina, menú, usuarios y reportes en COP de BT Restaurant. Protegida con JWT en cookie HttpOnly y RBAC (ADMIN, CASHIER, WAITER)."
+  },
+  "servers": [
+    {
+      "url": "https://bt-restaurant-five.vercel.app",
+      "description": "Producción Vercel"
+    },
+    {
+      "url": "http://127.0.0.1:3000",
+      "description": "Local"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "SessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "bt_session"
+      }
+    }
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "summary": "Estado de la aplicación y conexión con Neon Postgres",
+        "responses": {
+          "200": { "description": "Servicio operativo" },
+          "503": { "description": "Base de datos no disponible" }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "summary": "Iniciar sesión y emitir cookie HttpOnly JWT",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                  "email": { "type": "string", "format": "email" },
+                  "password": { "type": "string", "minLength": 6 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Autenticado" },
+          "400": { "description": "Validación fallida" },
+          "401": { "description": "Credenciales inválidas" },
+          "429": { "description": "Rate limit excedido" }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "summary": "Cerrar sesión y revocar cookie",
+        "responses": {
+          "200": { "description": "Sesión cerrada" }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "summary": "Obtener usuario autenticado y permisos RBAC",
+        "security": [{ "SessionCookie": [] }],
+        "responses": {
+          "200": { "description": "Perfil y permisos" },
+          "401": { "description": "No autenticado" }
+        }
+      }
+    },
+    "/api/products": {
+      "get": {
+        "summary": "Listar categorías y platillos del menú en COP",
+        "security": [{ "SessionCookie": [] }],
+        "parameters": [
+          { "name": "category", "in": "query", "schema": { "type": "string" } },
+          { "name": "search", "in": "query", "schema": { "type": "string" } },
+          { "name": "availableOnly", "in": "query", "schema": { "type": "boolean" } }
+        ],
+        "responses": {
+          "200": { "description": "Catálogo de productos" },
+          "401": { "description": "No autenticado" }
+        }
+      },
+      "post": {
+        "summary": "Crear platillo (Solo ADMIN)",
+        "security": [{ "SessionCookie": [] }],
+        "responses": {
+          "201": { "description": "Producto creado" },
+          "400": { "description": "Datos inválidos" },
+          "401": { "description": "No autenticado" },
+          "403": { "description": "Prohibido para rol actual" }
+        }
+      }
+    },
+    "/api/products/{id}": {
+      "patch": {
+        "summary": "Actualizar precio o disponibilidad de platillo (Solo ADMIN)",
+        "security": [{ "SessionCookie": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Actualizado" },
+          "403": { "description": "Prohibido" },
+          "404": { "description": "No encontrado" }
+        }
+      },
+      "delete": {
+        "summary": "Eliminar platillo (Solo ADMIN)",
+        "security": [{ "SessionCookie": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Eliminado" },
+          "403": { "description": "Prohibido" }
+        }
+      }
+    },
+    "/api/tables": {
+      "get": {
+        "summary": "Listar mesas del salón y órdenes activas",
+        "security": [{ "SessionCookie": [] }],
+        "responses": {
+          "200": { "description": "Mesas" },
+          "401": { "description": "No autenticado" }
+        }
+      }
+    },
+    "/api/tables/{id}": {
+      "patch": {
+        "summary": "Cambiar estado de una mesa (FREE, OCCUPIED, RESERVED)",
+        "security": [{ "SessionCookie": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Mesa actualizada" },
+          "400": { "description": "Estado inválido" }
+        }
+      }
+    },
+    "/api/orders": {
+      "get": {
+        "summary": "Listar órdenes activas o historial",
+        "security": [{ "SessionCookie": [] }],
+        "parameters": [
+          { "name": "scope", "in": "query", "schema": { "type": "string", "enum": ["active", "history"] } }
+        ],
+        "responses": {
+          "200": { "description": "Órdenes" },
+          "401": { "description": "No autenticado" }
+        }
+      },
+      "post": {
+        "summary": "Crear comanda o venta (cobro inmediato solo ADMIN/CASHIER)",
+        "security": [{ "SessionCookie": [] }],
+        "responses": {
+          "201": { "description": "Orden creada" },
+          "400": { "description": "Validación fallida" },
+          "403": { "description": "Mesero no autorizado a cobrar" }
+        }
+      }
+    },
+    "/api/orders/{id}": {
+      "get": {
+        "summary": "Consultar detalle de orden",
+        "security": [{ "SessionCookie": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Orden" },
+          "404": { "description": "No encontrada" }
+        }
+      },
+      "patch": {
+        "summary": "Actualizar estado en cocina, cobrar (ADMIN/CASHIER) o anular (ADMIN/CASHIER)",
+        "security": [{ "SessionCookie": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Actualizada" },
+          "403": { "description": "Prohibido" },
+          "409": { "description": "Transición inválida" }
+        }
+      }
+    },
+    "/api/reports/summary": {
+      "get": {
+        "summary": "KPIs financieros COP y desglose de ventas (ADMIN y CASHIER)",
+        "security": [{ "SessionCookie": [] }],
+        "responses": {
+          "200": { "description": "Resumen financiero" },
+          "401": { "description": "No autenticado" },
+          "403": { "description": "Prohibido para WAITER" }
+        }
+      }
+    },
+    "/api/users": {
+      "get": {
+        "summary": "Listar personal y roles (Solo ADMIN)",
+        "security": [{ "SessionCookie": [] }],
+        "responses": {
+          "200": { "description": "Lista de personal" },
+          "403": { "description": "Solo ADMIN" }
+        }
+      },
+      "post": {
+        "summary": "Crear colaborador con rol RBAC (Solo ADMIN)",
+        "security": [{ "SessionCookie": [] }],
+        "responses": {
+          "201": { "description": "Usuario creado" },
+          "403": { "description": "Solo ADMIN" }
+        }
+      }
+    }
+  }
+}
