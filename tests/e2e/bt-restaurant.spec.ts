@@ -33,10 +33,15 @@ test.describe('BT Restaurant - Flujo E2E, RBAC y Responsive (Celular / Tablet / 
     // Verificar que las fotos reales del menú cargan correctamente
     const firstImg = page.locator('article img').first();
     await expect(firstImg).toBeVisible();
-    const loaded = await firstImg.evaluate(
-      (img: HTMLImageElement) => img.complete && img.naturalWidth > 0
-    );
-    expect(loaded).toBe(true);
+    await expect
+      .poll(
+        () =>
+          firstImg.evaluate(
+            (img: HTMLImageElement) => img.complete && img.naturalWidth > 0
+          ),
+        { timeout: 10_000 }
+      )
+      .toBe(true);
 
     // Verificar cero desbordamiento horizontal en móvil, tablet y computador
     const hasOverflow = await page.evaluate(

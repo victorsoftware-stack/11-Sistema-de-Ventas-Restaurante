@@ -15,6 +15,7 @@
     "test:coverage": "vitest run tests/unit --coverage",
     "test:integration": "vitest run tests/integration",
     "test:e2e": "playwright test",
+    "security:audit": "node ./security/audit-owasp.mjs",
     "security:zap": "powershell -ExecutionPolicy Bypass -File ./security/run-zap.ps1"
   },
   "dependencies": {

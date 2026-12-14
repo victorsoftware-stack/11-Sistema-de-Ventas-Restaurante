@@ -610,7 +610,7 @@ export function PosClient({
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 2xl:grid-cols-4 gap-4 pb-20 xl:pb-4">
-            {filteredProducts.map((product) => {
+            {filteredProducts.map((product, index) => {
               const qty = cartQtyById.get(product.id) ?? 0;
               return (
                 <article
@@ -625,7 +625,7 @@ export function PosClient({
                     <img
                       src={product.imageUrl}
                       alt={product.name}
-                      loading="lazy"
+                      loading={index < 6 ? 'eager' : 'lazy'}
                       decoding="async"
                       className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
