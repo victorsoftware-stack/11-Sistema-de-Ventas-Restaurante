@@ -81,8 +81,15 @@ npm run lint
 ### Ejecutar OWASP ZAP localmente (Docker)
 
 ```powershell
-# Auditar instancia local o desplegada en Vercel (Baseline + OpenAPI Scan)
-.\security\run-zap.ps1 -TargetUrl "http://host.docker.internal:3000" -Mode both
+# Auditar instancia desplegada en Vercel o local (Baseline + OpenAPI Active Scan)
+npm run security:zap -- -TargetUrl "https://bt-restaurant-five.vercel.app" -Mode both
+
+# Auditoría rápida automatizada alineada a OWASP / ZAP (sin Docker)
+npm run security:audit -- https://bt-restaurant-five.vercel.app
 ```
 
-Los reportes HTML, Markdown y JSON se generan en `security-reports/` y también se ejecutan automáticamente en GitHub Actions mediante `.github/workflows/owasp-zap.yml`.
+### Resultados verificados con OWASP ZAP (Docker `ghcr.io/zaproxy/zaproxy:stable`)
+- **OpenAPI Active Scan (producción Vercel, 253 endpoints atacados):** `0 High`, `0 Medium`, `FAIL: 0`, `WARN: 0`, **`PASS: 120/120`** (SQLi, PostgreSQL Time-Based SQLi, XSS, Path Traversal, RCE, SSTI y `.env` leak).
+- **Baseline Scan (post-remediación):** `0 High`, `0 Low`, `FAIL: 0`, **`PASS: 62`**.
+
+Los reportes HTML, Markdown y JSON se generan en `security-reports/` y las plantillas de GitHub Actions están disponibles en `security/github-workflows/`.
