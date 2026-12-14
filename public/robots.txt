@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /api/
+Disallow: /usuarios
+Disallow: /reportes
+Disallow: /menu-admin
+Sitemap: https://bt-restaurant-five.vercel.app/sitemap.xml

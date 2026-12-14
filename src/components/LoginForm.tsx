@@ -180,6 +180,8 @@ export function LoginForm() {
           </div>
 
           <form
+            method="post"
+            action="/api/auth/login"
             onSubmit={handleSubmit}
             className="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm space-y-4"
           >

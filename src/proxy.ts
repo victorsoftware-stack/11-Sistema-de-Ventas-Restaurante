@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE_NAME, verifySessionToken } from '@/infrastructure/auth/session';
 
-const PUBLIC_PATHS = ['/login', '/api/auth/login', '/api/auth/logout', '/api/health'];
+const PUBLIC_PATHS = [
+  '/login',
+  '/robots.txt',
+  '/sitemap.xml',
+  '/api/auth/login',
+  '/api/auth/logout',
+  '/api/health',
+];
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some(
@@ -17,6 +24,10 @@ function buildCspHeader(nonce: string, isHttps: boolean, isDev: boolean): string
     "img-src 'self' data: blob:",
     "font-src 'self'",
     "connect-src 'self'",
+    "media-src 'self'",
+    "worker-src 'self'",
+    "child-src 'self'",
+    "manifest-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -138,7 +149,7 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      source: '/((?!_next/static|_next/image|images/|favicon.ico|robots.txt|sitemap.xml).*)',
+      source: '/((?!_next/static|_next/image|images/|favicon.ico).*)',
       missing: [
         { type: 'header', key: 'next-router-prefetch' },
         { type: 'header', key: 'purpose', value: 'prefetch' },
