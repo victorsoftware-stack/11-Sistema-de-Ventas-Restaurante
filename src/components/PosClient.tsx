@@ -27,6 +27,7 @@ import type {
 import type { PaymentMethod, ServiceType } from '@/infrastructure/db/schema';
 import { calculateOrderTotals, formatCop } from '@/domain/pricing';
 import { hasPermission } from '@/domain/rbac';
+import { usePreferences } from './PreferencesProvider';
 import { PaymentModal } from './PaymentModal';
 import { ReceiptModal } from './ReceiptModal';
 
@@ -51,6 +52,7 @@ export function PosClient({
   initialTables,
   preselectedTableId = null,
 }: PosClientProps) {
+  const { t } = usePreferences();
   const [products] = useState<ProductDto[]>(initialProducts);
   const [tables, setTables] = useState<DiningTableDto[]>(initialTables);
   const [activeCategory, setActiveCategory] = useState<string>('all');
@@ -189,7 +191,7 @@ export function PosClient({
   }) {
     if (cart.length === 0) return;
     if (serviceType === 'DINE_IN' && !selectedTableId) {
-      setError('Selecciona una mesa antes de registrar el pedido.');
+      setError(t.pos.selectTableError);
       return;
     }
 
@@ -240,11 +242,11 @@ export function PosClient({
 
       if (options?.payImmediately) {
         setReceiptOrder(enrichedOrder);
-        setToast(`Venta ${enrichedOrder.orderNumber} cobrada con éxito.`);
+        setToast(`${enrichedOrder.orderNumber} ${t.pos.orderPaidToast}`);
       } else {
         setToast(
-          `Comanda ${enrichedOrder.orderNumber} enviada a cocina (${
-            enrichedOrder.tableName ?? 'Para llevar'
+          `${enrichedOrder.orderNumber} ${t.pos.orderSentToast} (${
+            enrichedOrder.tableName ?? t.pos.takeout
           }).`
         );
       }
@@ -263,9 +265,10 @@ export function PosClient({
         <div className="flex items-center gap-2">
           <ShoppingBag className="h-4.5 w-4.5 text-orange-400" />
           <div>
-            <h2 className="font-bold text-sm leading-tight">Comanda Actual</h2>
+            <h2 className="font-bold text-sm leading-tight">{t.pos.currentOrder}</h2>
             <p className="text-[11px] text-zinc-400">
-              {totalItems} {totalItems === 1 ? 'producto' : 'productos'}
+              {totalItems}{' '}
+              {totalItems === 1 ? t.pos.productSingular : t.pos.productPlural}
             </p>
           </div>
         </div>
@@ -297,9 +300,9 @@ export function PosClient({
         <div className="grid grid-cols-3 gap-1.5 bg-stone-200/70 p-1 rounded-xl">
           {(
             [
-              { id: 'DINE_IN', label: 'Mesa', icon: Utensils },
-              { id: 'TAKEOUT', label: 'Llevar', icon: Store },
-              { id: 'DELIVERY', label: 'Domicilio', icon: Bike },
+              { id: 'DINE_IN', label: t.pos.dineIn, icon: Utensils },
+              { id: 'TAKEOUT', label: t.pos.takeout, icon: Store },
+              { id: 'DELIVERY', label: t.pos.delivery, icon: Bike },
             ] as const
           ).map((mode) => {
             const Icon = mode.icon;
@@ -325,19 +328,19 @@ export function PosClient({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {serviceType === 'DINE_IN' && (
             <select
-              aria-label="Seleccionar mesa"
+              aria-label={t.pos.selectTable}
               value={selectedTableId ?? ''}
               onChange={(e) => setSelectedTableId(Number(e.target.value) || null)}
               className="rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
             >
-              {tables.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name} ({t.zone}) ·{' '}
-                  {t.status === 'FREE'
-                    ? 'Libre'
-                    : t.status === 'OCCUPIED'
-                      ? 'Ocupada'
-                      : 'Reservada'}
+              {tables.map((tbl) => (
+                <option key={tbl.id} value={tbl.id}>
+                  {tbl.name} ({tbl.zone}) ·{' '}
+                  {tbl.status === 'FREE'
+                    ? t.pos.free
+                    : tbl.status === 'OCCUPIED'
+                      ? t.pos.occupied
+                      : t.pos.reserved}
                 </option>
               ))}
             </select>
@@ -346,7 +349,7 @@ export function PosClient({
             type="text"
             value={customerName}
             onChange={(e) => setCustomerName(e.target.value)}
-            placeholder="Nombre del cliente (opcional)"
+            placeholder={t.pos.customerPlaceholder}
             maxLength={80}
             className={`rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 ${
               serviceType !== 'DINE_IN' ? 'sm:col-span-2' : ''
@@ -361,11 +364,9 @@ export function PosClient({
           <div className="h-full min-h-[180px] flex flex-col items-center justify-center text-center px-4 text-stone-400">
             <ShoppingBag className="h-10 w-10 mb-2 text-stone-300" />
             <p className="text-sm font-bold text-stone-600">
-              Tu comanda está vacía
+              {t.pos.emptyCartTitle}
             </p>
-            <p className="text-xs mt-1">
-              Toca cualquier platillo del menú para agregarlo al pedido.
-            </p>
+            <p className="text-xs mt-1">{t.pos.emptyCartDesc}</p>
           </div>
         ) : (
           cart.map((line) => (
@@ -385,7 +386,7 @@ export function PosClient({
                       {line.product.name}
                     </p>
                     <p className="text-[11px] font-mono text-stone-500">
-                      {formatCop(line.product.priceCop)} c/u
+                      {formatCop(line.product.priceCop)} {t.pos.each}
                     </p>
                   </div>
                 </div>
@@ -399,7 +400,7 @@ export function PosClient({
                   type="text"
                   value={line.kitchenNotes}
                   onChange={(e) => updateNote(line.product.id, e.target.value)}
-                  placeholder="Nota cocina (ej. sin cebolla)"
+                  placeholder={t.pos.kitchenNotePlaceholder}
                   maxLength={120}
                   className="flex-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500"
                 />
@@ -434,7 +435,7 @@ export function PosClient({
       <div className="p-4 border-t border-stone-200 bg-stone-50 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-bold text-stone-600">
-            Propina voluntaria:
+            {t.pos.tipLabel}
           </span>
           <div className="flex items-center gap-1">
             {[0, 10, 15].map((pct) => (
@@ -457,7 +458,7 @@ export function PosClient({
         {canPay && (
           <div className="flex items-center justify-between gap-2">
             <label htmlFor="pos-discount" className="text-xs font-bold text-stone-600">
-              Descuento (COP):
+              {t.pos.discountLabel}
             </label>
             <input
               id="pos-discount"
@@ -473,27 +474,29 @@ export function PosClient({
 
         <div className="space-y-1 text-xs border-t border-stone-200 pt-2.5">
           <div className="flex justify-between text-stone-600">
-            <span>Subtotal</span>
+            <span>{t.pos.subtotal}</span>
             <span className="font-mono font-semibold">{formatCop(totals.subtotalCop)}</span>
           </div>
           {totals.discountCop > 0 && (
             <div className="flex justify-between text-emerald-700">
-              <span>Descuento</span>
+              <span>{t.pos.discount}</span>
               <span className="font-mono font-semibold">
                 -{formatCop(totals.discountCop)}
               </span>
             </div>
           )}
           <div className="flex justify-between text-stone-600">
-            <span>Impoconsumo (8%)</span>
+            <span>{t.pos.tax}</span>
             <span className="font-mono font-semibold">{formatCop(totals.taxCop)}</span>
           </div>
           <div className="flex justify-between text-stone-600">
-            <span>Propina ({tipPercent}%)</span>
+            <span>
+              {t.pos.tip} ({tipPercent}%)
+            </span>
             <span className="font-mono font-semibold">{formatCop(totals.tipCop)}</span>
           </div>
           <div className="flex justify-between text-base font-extrabold text-slate-950 pt-1.5 border-t border-stone-200">
-            <span>Total COP</span>
+            <span>{t.pos.totalCop}</span>
             <span className="font-mono text-orange-600">
               {formatCop(totals.totalCop)}
             </span>
@@ -517,7 +520,7 @@ export function PosClient({
             className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white py-3 px-3 text-xs font-bold transition-colors disabled:opacity-45 cursor-pointer"
           >
             <Send className="h-4 w-4" />
-            <span>Enviar a Cocina</span>
+            <span>{t.pos.sendToKitchen}</span>
           </button>
 
           {canPay && (
@@ -528,7 +531,7 @@ export function PosClient({
               className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white py-3 px-3 text-xs font-bold shadow-md shadow-orange-600/20 transition-colors disabled:opacity-45 cursor-pointer"
             >
               <CreditCard className="h-4 w-4" />
-              <span>Cobrar Ahora</span>
+              <span>{t.pos.payNow}</span>
             </button>
           )}
         </div>
@@ -554,11 +557,9 @@ export function PosClient({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950">
-              Punto de Venta · BT Restaurant
+              {t.pos.title}
             </h1>
-            <p className="text-xs sm:text-sm text-stone-500">
-              Selecciona platillos con precios reales en COP · Impoconsumo 8%
-            </p>
+            <p className="text-xs sm:text-sm text-stone-500">{t.pos.subtitle}</p>
           </div>
 
           <div className="relative w-full sm:w-72">
@@ -567,8 +568,8 @@ export function PosClient({
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar plato, bebida o SKU..."
-              aria-label="Buscar platillos en el menú"
+              placeholder={t.common.searchPlaceholder}
+              aria-label={t.pos.searchLabel}
               className="w-full rounded-xl border border-stone-300 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 shadow-2xs focus:outline-none focus:ring-2 focus:ring-orange-500"
             />
           </div>
@@ -585,7 +586,7 @@ export function PosClient({
                 : 'bg-white text-stone-600 border border-stone-200 hover:border-orange-300'
             }`}
           >
-            Todos ({products.length})
+            {t.pos.allCategories} ({products.length})
           </button>
           {initialCategories.map((cat) => (
             <button
@@ -606,7 +607,7 @@ export function PosClient({
         {/* Grilla responsive de platillos con fotos reales */}
         {filteredProducts.length === 0 ? (
           <div className="rounded-2xl bg-white border border-stone-200 p-10 text-center text-stone-500">
-            No encontramos platillos que coincidan con &ldquo;{search}&rdquo;.
+            {t.pos.noResults} &ldquo;{search}&rdquo;.
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 2xl:grid-cols-4 gap-4 pb-20 xl:pb-4">
@@ -633,12 +634,12 @@ export function PosClient({
                       {product.isFeatured && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-950/85 text-amber-300 text-[10px] font-bold backdrop-blur-xs">
                           <Sparkles className="h-3 w-3" />
-                          Favorito
+                          {t.pos.featured}
                         </span>
                       )}
                       {!product.isAvailable && (
                         <span className="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold">
-                          Agotado
+                          {t.pos.soldOut}
                         </span>
                       )}
                     </div>
@@ -677,7 +678,7 @@ export function PosClient({
                         className="inline-flex items-center gap-1 rounded-xl bg-orange-600 hover:bg-orange-700 text-white px-3 py-2 text-xs font-bold shadow-xs transition-colors disabled:bg-stone-300 cursor-pointer"
                       >
                         <Plus className="h-3.5 w-3.5" />
-                        <span>Agregar</span>
+                        <span>{t.pos.add}</span>
                       </button>
                     </div>
                   </div>
@@ -702,7 +703,9 @@ export function PosClient({
         >
           <span className="inline-flex items-center gap-2">
             <ShoppingBag className="h-5 w-5" />
-            <span>Ver Comanda ({totalItems})</span>
+            <span>
+              {t.pos.viewOrder} ({totalItems})
+            </span>
           </span>
           <span className="font-mono bg-white/20 px-2.5 py-0.5 rounded-lg">
             {formatCop(totals.totalCop)}
@@ -722,7 +725,7 @@ export function PosClient({
       {/* Modal de Pago */}
       <PaymentModal
         open={paymentModalOpen}
-        title="Cobrar Orden en Caja"
+        title={t.pos.chargeTitle}
         totalCop={totals.totalCop}
         submitting={submitting}
         error={error}

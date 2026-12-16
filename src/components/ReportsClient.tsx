@@ -12,6 +12,7 @@ import type { AuthUser } from '@/types/pos';
 import { formatCop } from '@/domain/pricing';
 import { PAYMENT_METHOD_LABELS } from '@/domain/order-rules';
 import type { PaymentMethod } from '@/infrastructure/db/schema';
+import { usePreferences } from './PreferencesProvider';
 
 export interface ReportsSummaryData {
   kpis: {
@@ -43,6 +44,7 @@ interface ReportsClientProps {
 }
 
 export function ReportsClient({ user, data }: ReportsClientProps) {
+  const { t, dateLocale } = usePreferences();
   const maxCategoryRevenue = Math.max(
     1,
     ...data.salesByCategory.map((c) => c.revenueCop)
@@ -56,10 +58,10 @@ export function ReportsClient({ user, data }: ReportsClientProps) {
     <div className="p-4 sm:p-6 space-y-6">
       <div>
         <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950">
-          Reportes Financieros & KPIs
+          {t.reports.title}
         </h1>
         <p className="text-xs sm:text-sm text-stone-500">
-          Indicadores reales de facturación en pesos colombianos (COP) · BT Restaurant
+          {t.reports.subtitle}
         </p>
       </div>
 
@@ -68,7 +70,7 @@ export function ReportsClient({ user, data }: ReportsClientProps) {
         <div className="rounded-2xl bg-zinc-950 text-white p-5 shadow-md">
           <div className="flex items-center justify-between text-zinc-400">
             <span className="text-xs font-bold uppercase tracking-wider">
-              Ventas Totales Pagadas
+              {t.reports.totalRevenue}
             </span>
             <TrendingUp className="h-4.5 w-4.5 text-orange-400" />
           </div>
@@ -76,14 +78,14 @@ export function ReportsClient({ user, data }: ReportsClientProps) {
             {formatCop(data.kpis.totalRevenueCop)}
           </p>
           <p className="text-xs text-zinc-400 mt-1">
-            {data.kpis.paidOrdersCount} facturas cobradas
+            {data.kpis.paidOrdersCount} {t.reports.paidInvoices}
           </p>
         </div>
 
         <div className="rounded-2xl bg-white border border-stone-200 p-5 shadow-2xs">
           <div className="flex items-center justify-between text-stone-500">
             <span className="text-xs font-bold uppercase tracking-wider">
-              Ticket Promedio
+              {t.reports.avgTicket}
             </span>
             <Receipt className="h-4.5 w-4.5 text-orange-600" />
           </div>
@@ -91,14 +93,14 @@ export function ReportsClient({ user, data }: ReportsClientProps) {
             {formatCop(data.kpis.averageTicketCop)}
           </p>
           <p className="text-xs text-stone-500 mt-1">
-            Subtotal neto: {formatCop(data.kpis.totalSubtotalCop)}
+            {t.reports.netSubtotal} {formatCop(data.kpis.totalSubtotalCop)}
           </p>
         </div>
 
         <div className="rounded-2xl bg-white border border-stone-200 p-5 shadow-2xs">
           <div className="flex items-center justify-between text-stone-500">
             <span className="text-xs font-bold uppercase tracking-wider">
-              Impoconsumo + Propinas
+              {t.reports.taxAndTips}
             </span>
             <Banknote className="h-4.5 w-4.5 text-emerald-600" />
           </div>
@@ -114,7 +116,7 @@ export function ReportsClient({ user, data }: ReportsClientProps) {
         <div className="rounded-2xl bg-white border border-stone-200 p-5 shadow-2xs">
           <div className="flex items-center justify-between text-stone-500">
             <span className="text-xs font-bold uppercase tracking-wider">
-              En Cocina / Por Cobrar
+              {t.reports.inKitchen}
             </span>
             <Utensils className="h-4.5 w-4.5 text-amber-600" />
           </div>
@@ -122,7 +124,7 @@ export function ReportsClient({ user, data }: ReportsClientProps) {
             {formatCop(data.kpis.activeOrdersTotalCop)}
           </p>
           <p className="text-xs text-stone-500 mt-1">
-            {data.kpis.activeOrdersCount} mesas / comandas activas
+            {data.kpis.activeOrdersCount} {t.reports.activeTables}
           </p>
         </div>
       </div>
@@ -131,10 +133,10 @@ export function ReportsClient({ user, data }: ReportsClientProps) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <section className="rounded-2xl bg-white border border-stone-200 p-5 space-y-4">
           <h2 className="font-extrabold text-base text-slate-950">
-            Ingresos por Método de Pago
+            {t.reports.byPaymentMethod}
           </h2>
           {data.salesByPaymentMethod.length === 0 ? (
-            <p className="text-xs text-stone-500">Aún no hay ventas cobradas.</p>
+            <p className="text-xs text-stone-500">{t.reports.noPaidSales}</p>
           ) : (
             <div className="space-y-3.5">
               {data.salesByPaymentMethod.map((entry) => {
@@ -173,10 +175,10 @@ export function ReportsClient({ user, data }: ReportsClientProps) {
 
         <section className="rounded-2xl bg-white border border-stone-200 p-5 space-y-4">
           <h2 className="font-extrabold text-base text-slate-950">
-            Ventas por Categoría del Menú
+            {t.reports.byCategory}
           </h2>
           {data.salesByCategory.length === 0 ? (
-            <p className="text-xs text-stone-500">Sin datos de categorías.</p>
+            <p className="text-xs text-stone-500">{t.reports.noCategoryData}</p>
           ) : (
             <div className="space-y-3.5">
               {data.salesByCategory.map((cat) => {
@@ -188,7 +190,7 @@ export function ReportsClient({ user, data }: ReportsClientProps) {
                   <div key={cat.category} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold text-slate-800">
-                        {cat.category} ({cat.quantity} uds)
+                        {cat.category} ({cat.quantity} {t.reports.units})
                       </span>
                       <span className="font-mono font-extrabold text-slate-950">
                         {formatCop(cat.revenueCop)}
@@ -216,7 +218,7 @@ export function ReportsClient({ user, data }: ReportsClientProps) {
         <div className="flex items-center gap-2">
           <Award className="h-5 w-5 text-orange-600" />
           <h2 className="font-extrabold text-base text-slate-950">
-            Platillos Más Vendidos
+            {t.reports.topProducts}
           </h2>
         </div>
 
@@ -225,9 +227,9 @@ export function ReportsClient({ user, data }: ReportsClientProps) {
             <thead>
               <tr className="border-b border-stone-200 text-stone-500 uppercase text-[10px]">
                 <th className="py-2.5 pr-4">#</th>
-                <th className="py-2.5 pr-4">Platillo</th>
-                <th className="py-2.5 pr-4 text-right">Unidades</th>
-                <th className="py-2.5 text-right">Ingresos COP</th>
+                <th className="py-2.5 pr-4">{t.reports.dish}</th>
+                <th className="py-2.5 pr-4 text-right">{t.reports.units}</th>
+                <th className="py-2.5 text-right">{t.reports.revenueCop}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
@@ -257,19 +259,17 @@ export function ReportsClient({ user, data }: ReportsClientProps) {
             <div className="flex items-center gap-2">
               <ShieldAlert className="h-5 w-5 text-indigo-600" />
               <h2 className="font-extrabold text-base text-slate-950">
-                Bitácora de Auditoría y Seguridad (Solo Administrador)
+                {t.reports.auditTitle}
               </h2>
             </div>
             <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-              OWASP Logging
+              {t.reports.adminOnly}
             </span>
           </div>
 
           <div className="space-y-2">
             {data.recentAudit.length === 0 ? (
-              <p className="text-xs text-stone-500">
-                Sin eventos de auditoría registrados aún.
-              </p>
+              <p className="text-xs text-stone-500">{t.reports.noAuditLogs}</p>
             ) : (
               data.recentAudit.map((log) => (
                 <div
@@ -288,7 +288,7 @@ export function ReportsClient({ user, data }: ReportsClientProps) {
                     )}
                   </div>
                   <span className="text-[11px] font-mono text-stone-400 shrink-0">
-                    {new Date(log.createdAt).toLocaleString('es-CO', {
+                    {new Date(log.createdAt).toLocaleString(dateLocale, {
                       dateStyle: 'short',
                       timeStyle: 'short',
                     })}

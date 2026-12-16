@@ -14,41 +14,44 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react';
-
-const DEMO_ACCOUNTS = [
-  {
-    role: 'Administrador',
-    email: 'admin@btrestaurant.co',
-    pass: 'BtRest2026!',
-    desc: 'Control total, menú, usuarios, reportes y auditoría',
-    icon: ShieldCheck,
-    badge: 'bg-indigo-100 text-indigo-800 border-indigo-200',
-  },
-  {
-    role: 'Cajero',
-    email: 'cajero@btrestaurant.co',
-    pass: 'BtRest2026!',
-    desc: 'POS, cobro en caja, cierre de mesas y reportes',
-    icon: Wallet,
-    badge: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  },
-  {
-    role: 'Mesero',
-    email: 'mesero@btrestaurant.co',
-    pass: 'BtRest2026!',
-    desc: 'Toma de comandas en mesa y seguimiento en cocina',
-    icon: Utensils,
-    badge: 'bg-amber-100 text-amber-800 border-amber-200',
-  },
-] as const;
+import { usePreferences } from './PreferencesProvider';
+import { PreferencesControls } from './PreferencesControls';
 
 export function LoginForm() {
   const router = useRouter();
+  const { t } = usePreferences();
   const [email, setEmail] = useState('admin@btrestaurant.co');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const demoAccounts = [
+    {
+      role: t.roles.ADMIN,
+      email: 'admin@btrestaurant.co',
+      pass: 'BtRest2026!',
+      desc: t.roles.ADMIN_DESC,
+      icon: ShieldCheck,
+      badge: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+    },
+    {
+      role: t.roles.CASHIER,
+      email: 'cajero@btrestaurant.co',
+      pass: 'BtRest2026!',
+      desc: t.roles.CASHIER_DESC,
+      icon: Wallet,
+      badge: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+    },
+    {
+      role: t.roles.WAITER,
+      email: 'mesero@btrestaurant.co',
+      pass: 'BtRest2026!',
+      desc: t.roles.WAITER_DESC,
+      icon: Utensils,
+      badge: 'bg-amber-100 text-amber-800 border-amber-200',
+    },
+  ] as const;
 
   async function submitCredentials(targetEmail: string, targetPassword: string) {
     setLoading(true);
@@ -62,14 +65,14 @@ export function LoginForm() {
 
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? 'Credenciales inválidas.');
+        setError(data.error ?? t.login.invalidCreds);
         return;
       }
 
       router.push('/');
       router.refresh();
     } catch {
-      setError('No fue posible conectar con el servidor.');
+      setError(t.login.connectionError);
     } finally {
       setLoading(false);
     }
@@ -81,7 +84,12 @@ export function LoginForm() {
   }
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-stone-50">
+    <div className="min-h-screen grid lg:grid-cols-2 bg-stone-50 relative">
+      {/* Controles flotantes de idioma, tipografía y tema diurno/nocturno */}
+      <div className="absolute top-4 right-4 z-20">
+        <PreferencesControls variant="floating" />
+      </div>
+
       {/* Panel visual gastronómico (visible en Desktop/Tablet) */}
       <div className="hidden lg:flex relative flex-col justify-between bg-zinc-950 text-white p-10 overflow-hidden">
         <img
@@ -98,7 +106,7 @@ export function LoginForm() {
           <div>
             <p className="text-xl font-extrabold tracking-tight">BT Restaurant</p>
             <p className="text-xs text-zinc-300 font-medium">
-              Sistema Inteligente de Ventas · Colombia (COP)
+              {t.common.brandSubtitle}
             </p>
           </div>
         </div>
@@ -106,15 +114,13 @@ export function LoginForm() {
         <div className="relative z-10 space-y-6 max-w-lg">
           <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-600/20 border border-orange-500/40 text-orange-300 text-xs font-bold uppercase tracking-wider">
             <UserCheck className="h-3.5 w-3.5" />
-            Control por Roles RBAC & Seguridad OWASP
+            {t.login.badge}
           </span>
           <h1 className="text-4xl font-extrabold tracking-tight leading-tight">
-            Gestiona salón, cocina y caja en tiempo real desde cualquier dispositivo.
+            {t.login.heroTitle}
           </h1>
           <p className="text-zinc-300 text-sm leading-relaxed">
-            Precios reales en pesos colombianos con Impoconsumo (8%), propina
-            voluntaria, pagos en efectivo, tarjeta o Nequi/Daviplata y respaldo
-            instantáneo en Neon Postgres.
+            {t.login.heroDesc}
           </p>
 
           <div className="grid grid-cols-3 gap-3 pt-2">
@@ -152,31 +158,28 @@ export function LoginForm() {
         </div>
 
         <p className="relative z-10 text-xs text-zinc-400">
-          © {new Date().getFullYear()} BT Restaurant · Arquitectura Next.js + Neon Postgres + Vercel
+          © {new Date().getFullYear()} BT Restaurant · Next.js + Neon Postgres + Vercel
         </p>
       </div>
 
       {/* Panel de formulario de inicio de sesión */}
-      <div className="flex flex-col justify-center px-5 py-8 sm:px-10 md:px-16 lg:px-14">
+      <div className="flex flex-col justify-center px-5 py-14 sm:px-10 md:px-16 lg:px-14">
         <div className="w-full max-w-md mx-auto space-y-6">
-          {/* Header móvil */}
           <div className="lg:hidden flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500 to-orange-700 text-white shadow-md">
               <Flame className="h-5.5 w-5.5" />
             </div>
             <div>
               <p className="text-lg font-extrabold text-slate-950">BT Restaurant</p>
-              <p className="text-xs text-stone-500">Punto de Venta · Colombia (COP)</p>
+              <p className="text-xs text-stone-500">{t.common.brandSubtitle}</p>
             </div>
           </div>
 
           <div>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950">
-              Iniciar sesión
+              {t.login.title}
             </h2>
-            <p className="mt-1 text-sm text-stone-600">
-              Ingresa con tu cuenta de Administrador, Cajero o Mesero.
-            </p>
+            <p className="mt-1 text-sm text-stone-600">{t.login.subtitle}</p>
           </div>
 
           <form
@@ -190,7 +193,7 @@ export function LoginForm() {
                 htmlFor="login-email"
                 className="block text-xs font-bold text-slate-700 mb-1.5"
               >
-                Correo electrónico
+                {t.login.emailLabel}
               </label>
               <div className="relative">
                 <Mail className="h-4 w-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -213,7 +216,7 @@ export function LoginForm() {
                 htmlFor="login-password"
                 className="block text-xs font-bold text-slate-700 mb-1.5"
               >
-                Contraseña
+                {t.login.passwordLabel}
               </label>
               <div className="relative">
                 <Lock className="h-4 w-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -225,7 +228,7 @@ export function LoginForm() {
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Ingresa tu contraseña"
+                  placeholder={t.login.passwordPlaceholder}
                   className="w-full rounded-xl border border-stone-300 bg-stone-50/60 pl-10 pr-10 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
                 <button
@@ -257,7 +260,7 @@ export function LoginForm() {
               disabled={loading}
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white py-3 text-sm font-bold shadow-md shadow-orange-600/25 transition-all disabled:opacity-60 cursor-pointer"
             >
-              <span>{loading ? 'Verificando acceso...' : 'Ingresar a BT Restaurant'}</span>
+              <span>{loading ? t.login.submitting : t.login.submit}</span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
@@ -265,10 +268,10 @@ export function LoginForm() {
           {/* Accesos rápidos de demostración por rol */}
           <div className="space-y-2.5">
             <p className="text-xs font-bold uppercase tracking-wider text-stone-500">
-              Acceso rápido por rol (Cuentas de demostración)
+              {t.login.demoHeading}
             </p>
             <div className="grid gap-2">
-              {DEMO_ACCOUNTS.map((acc) => {
+              {demoAccounts.map((acc) => {
                 const Icon = acc.icon;
                 return (
                   <button
@@ -302,14 +305,14 @@ export function LoginForm() {
                       </div>
                     </div>
                     <span className="text-[11px] font-bold text-orange-600 shrink-0">
-                      Cargar
+                      {t.login.loadDemo}
                     </span>
                   </button>
                 );
               })}
             </div>
             <p className="text-[11px] text-stone-500 text-center">
-              Contraseña demo para los 3 roles:{' '}
+              {t.login.demoPasswordLabel}{' '}
               <code className="font-mono font-bold text-slate-700 bg-stone-200/70 px-1.5 py-0.5 rounded">
                 BtRest2026!
               </code>

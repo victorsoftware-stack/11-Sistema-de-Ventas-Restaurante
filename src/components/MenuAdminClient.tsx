@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { CheckCircle2, Plus, Save, X } from 'lucide-react';
 import type { CategoryDto, ProductDto } from '@/types/pos';
 import { formatCop } from '@/domain/pricing';
+import { usePreferences } from './PreferencesProvider';
 
 interface MenuAdminClientProps {
   initialCategories: CategoryDto[];
@@ -33,6 +34,7 @@ export function MenuAdminClient({
   initialCategories,
   initialProducts,
 }: MenuAdminClientProps) {
+  const { t } = usePreferences();
   const [products, setProducts] = useState<ProductDto[]>(initialProducts);
   const [showModal, setShowModal] = useState(false);
   const [savingId, setSavingId] = useState<number | null>(null);
@@ -146,10 +148,10 @@ export function MenuAdminClient({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950">
-            Gestión de Menú & Precios COP
+            {t.menuAdmin.title}
           </h1>
           <p className="text-xs sm:text-sm text-stone-500">
-            Módulo exclusivo de Administrador · Actualiza disponibilidad y precios al instante
+            {t.menuAdmin.subtitle}
           </p>
         </div>
 
@@ -162,7 +164,7 @@ export function MenuAdminClient({
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white px-4 py-2.5 text-xs font-bold shadow cursor-pointer"
         >
           <Plus className="h-4 w-4" />
-          <span>Nuevo Platillo</span>
+          <span>{t.menuAdmin.newDish}</span>
         </button>
       </div>
 
@@ -200,7 +202,7 @@ export function MenuAdminClient({
                         : 'bg-red-50 text-red-800 border-red-200'
                     }`}
                   >
-                    {p.isAvailable ? 'Disponible' : 'Agotado'}
+                    {p.isAvailable ? t.menuAdmin.available : t.menuAdmin.soldOut}
                   </button>
                 </div>
 
@@ -224,7 +226,7 @@ export function MenuAdminClient({
                       className="inline-flex items-center gap-1 rounded-lg bg-zinc-900 text-white px-2.5 py-1.5 text-xs font-bold cursor-pointer"
                     >
                       <Save className="h-3.5 w-3.5" />
-                      <span>Guardar</span>
+                      <span>{t.menuAdmin.save}</span>
                     </button>
                   )}
                 </div>

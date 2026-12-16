@@ -1,12 +1,23 @@
 import type { Metadata, Viewport } from 'next';
-import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
+import {
+  JetBrains_Mono,
+  Lora,
+  Plus_Jakarta_Sans,
+} from 'next/font/google';
 import { connection } from 'next/server';
+import { PreferencesProvider } from '@/components/PreferencesProvider';
 import './globals.css';
 
 const plusJakarta = Plus_Jakarta_Sans({
   variable: '--font-jakarta',
   subsets: ['latin'],
   weight: ['400', '500', '600', '700', '800'],
+});
+
+const loraEditorial = Lora({
+  variable: '--font-lora',
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -37,10 +48,10 @@ export default async function RootLayout({
   return (
     <html
       lang="es"
-      className={`${plusJakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${plusJakarta.variable} ${loraEditorial.variable} ${jetbrainsMono.variable} font-mode-sans h-full antialiased`}
     >
       <body className="min-h-full bg-stone-50 text-slate-900 font-sans selection:bg-orange-200 selection:text-orange-950">
-        {children}
+        <PreferencesProvider>{children}</PreferencesProvider>
       </body>
     </html>
   );

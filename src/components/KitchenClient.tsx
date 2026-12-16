@@ -13,6 +13,7 @@ import type { AuthUser, OrderDto } from '@/types/pos';
 import { formatCop } from '@/domain/pricing';
 import { SERVICE_TYPE_LABELS } from '@/domain/order-rules';
 import { hasPermission } from '@/domain/rbac';
+import { usePreferences } from './PreferencesProvider';
 import { PaymentModal } from './PaymentModal';
 import { ReceiptModal } from './ReceiptModal';
 
@@ -22,6 +23,7 @@ interface KitchenClientProps {
 }
 
 export function KitchenClient({ user, initialOrders }: KitchenClientProps) {
+  const { t } = usePreferences();
   const [orders, setOrders] = useState<OrderDto[]>(initialOrders);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [payingOrder, setPayingOrder] = useState<OrderDto | null>(null);
@@ -99,19 +101,19 @@ export function KitchenClient({ user, initialOrders }: KitchenClientProps) {
   }[] = [
     {
       status: 'PENDING',
-      title: 'Pendientes',
+      title: t.kitchen.pending,
       accent: 'border-t-amber-500',
       badge: 'bg-amber-100 text-amber-800',
     },
     {
       status: 'PREPARING',
-      title: 'En Preparación',
+      title: t.kitchen.preparing,
       accent: 'border-t-orange-600',
       badge: 'bg-orange-100 text-orange-800',
     },
     {
       status: 'READY',
-      title: 'Listos para Servir',
+      title: t.kitchen.ready,
       accent: 'border-t-emerald-600',
       badge: 'bg-emerald-100 text-emerald-800',
     },
@@ -126,10 +128,10 @@ export function KitchenClient({ user, initialOrders }: KitchenClientProps) {
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950">
-              Pantalla de Cocina (KDS)
+              {t.kitchen.title}
             </h1>
             <p className="text-xs sm:text-sm text-stone-500">
-              {orders.length} comandas activas en flujo de preparación
+              {orders.length} {t.kitchen.activeOrders}
             </p>
           </div>
         </div>
@@ -140,7 +142,7 @@ export function KitchenClient({ user, initialOrders }: KitchenClientProps) {
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-white border border-stone-200 hover:border-orange-400 px-4 py-2 text-xs font-bold text-slate-800 cursor-pointer"
         >
           <RefreshCw className="h-3.5 w-3.5" />
-          <span>Refrescar comandas</span>
+          <span>{t.kitchen.refreshBtn}</span>
         </button>
       </div>
 
@@ -165,7 +167,7 @@ export function KitchenClient({ user, initialOrders }: KitchenClientProps) {
 
               {list.length === 0 ? (
                 <div className="rounded-xl bg-white/70 border border-dashed border-stone-300 p-6 text-center text-xs text-stone-500">
-                  Sin comandas en esta etapa.
+                  {t.kitchen.emptyStage}
                 </div>
               ) : (
                 list.map((order) => {
@@ -238,7 +240,7 @@ export function KitchenClient({ user, initialOrders }: KitchenClientProps) {
                               className="inline-flex items-center gap-1 rounded-xl bg-orange-600 hover:bg-orange-700 text-white px-3 py-2 text-xs font-bold cursor-pointer disabled:opacity-50"
                             >
                               <Flame className="h-3.5 w-3.5" />
-                              <span>Preparar</span>
+                              <span>{t.kitchen.startPrep}</span>
                             </button>
                           )}
                           {order.status === 'PREPARING' && (
@@ -249,7 +251,7 @@ export function KitchenClient({ user, initialOrders }: KitchenClientProps) {
                               className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 text-xs font-bold cursor-pointer disabled:opacity-50"
                             >
                               <CheckCircle2 className="h-3.5 w-3.5" />
-                              <span>Marcar Listo</span>
+                              <span>{t.kitchen.markReady}</span>
                             </button>
                           )}
                           {canPay && (
@@ -262,7 +264,7 @@ export function KitchenClient({ user, initialOrders }: KitchenClientProps) {
                               className="inline-flex items-center gap-1 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white px-3 py-2 text-xs font-bold cursor-pointer"
                             >
                               <CreditCard className="h-3.5 w-3.5" />
-                              <span>Cobrar</span>
+                              <span>{t.kitchen.charge}</span>
                             </button>
                           )}
                         </div>

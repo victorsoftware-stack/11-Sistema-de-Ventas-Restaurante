@@ -84,4 +84,23 @@ test.describe('BT Restaurant - Flujo E2E, RBAC y Responsive (Celular / Tablet / 
     await page.goto('/usuarios');
     await expect(page).toHaveURL('/');
   });
+
+  test('cambia idioma (ES/EN), tipografía y modo diurno/nocturno sin errores', async ({
+    page,
+  }) => {
+    await page.goto('/login');
+
+    // Cambiar idioma a EN
+    await page.getByRole('button', { name: 'Idioma' }).click();
+    await expect(page.getByRole('heading', { name: /sign in/i })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+    // Cambiar tipografía a Editorial (serif)
+    await page.getByRole('button', { name: 'Typography' }).click();
+    await expect(page.locator('html')).toHaveClass(/font-mode-serif/);
+
+    // Cambiar a modo Nocturno (dark)
+    await page.getByRole('button', { name: 'Night' }).click();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+  });
 });

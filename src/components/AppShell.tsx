@@ -18,7 +18,9 @@ import {
   X,
 } from 'lucide-react';
 import type { AuthUser } from '@/types/pos';
-import { hasPermission, ROLE_LABELS } from '@/domain/rbac';
+import { hasPermission } from '@/domain/rbac';
+import { usePreferences } from './PreferencesProvider';
+import { PreferencesControls } from './PreferencesControls';
 
 interface AppShellProps {
   user: AuthUser;
@@ -36,56 +38,57 @@ interface NavItem {
 export function AppShell({ user, children }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { t } = usePreferences();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
   const navItems: NavItem[] = [
     {
       href: '/',
-      label: 'Punto de Venta',
-      shortLabel: 'POS',
+      label: t.nav.pos,
+      shortLabel: t.nav.posShort,
       icon: UtensilsCrossed,
       visible: true,
     },
     {
       href: '/mesas',
-      label: 'Salón & Mesas',
-      shortLabel: 'Mesas',
+      label: t.nav.tables,
+      shortLabel: t.nav.tablesShort,
       icon: LayoutGrid,
       visible: hasPermission(user.role, 'tables:view'),
     },
     {
       href: '/cocina',
-      label: 'Cocina (KDS)',
-      shortLabel: 'Cocina',
+      label: t.nav.kitchen,
+      shortLabel: t.nav.kitchenShort,
       icon: ChefHat,
       visible: hasPermission(user.role, 'kitchen:view'),
     },
     {
       href: '/historial',
-      label: 'Historial & Tickets',
-      shortLabel: 'Ventas',
+      label: t.nav.history,
+      shortLabel: t.nav.historyShort,
       icon: ReceiptText,
       visible: hasPermission(user.role, 'history:view'),
     },
     {
       href: '/reportes',
-      label: 'Reportes COP',
-      shortLabel: 'Reportes',
+      label: t.nav.reports,
+      shortLabel: t.nav.reportsShort,
       icon: BarChart3,
       visible: hasPermission(user.role, 'reports:view'),
     },
     {
       href: '/menu-admin',
-      label: 'Gestión de Menú',
-      shortLabel: 'Menú',
+      label: t.nav.menuAdmin,
+      shortLabel: t.nav.menuAdminShort,
       icon: ClipboardList,
       visible: hasPermission(user.role, 'menu:manage'),
     },
     {
       href: '/usuarios',
-      label: 'Personal & Roles',
-      shortLabel: 'Equipo',
+      label: t.nav.users,
+      shortLabel: t.nav.usersShort,
       icon: Users,
       visible: hasPermission(user.role, 'users:manage'),
     },
@@ -122,12 +125,15 @@ export function AppShell({ user, children }: AppShellProps) {
               BT Restaurant
             </p>
             <p className="text-xs text-zinc-400 font-medium">
-              POS Colombia · COP
+              {t.common.brandSubtitle}
             </p>
           </div>
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto" aria-label="Navegación principal">
+        <nav
+          className="flex-1 px-3 py-4 space-y-1 overflow-y-auto"
+          aria-label="Navegación principal"
+        >
           {navItems.map((item) => {
             const Icon = item.icon;
             const active =
@@ -152,6 +158,8 @@ export function AppShell({ user, children }: AppShellProps) {
         </nav>
 
         <div className="p-4 border-t border-zinc-800/80 space-y-3">
+          <PreferencesControls variant="sidebar" />
+
           <div className="rounded-xl bg-zinc-900/90 p-3 border border-zinc-800">
             <div className="flex items-center justify-between gap-2 mb-1">
               <p className="text-xs font-bold text-white truncate">{user.name}</p>
@@ -159,7 +167,7 @@ export function AppShell({ user, children }: AppShellProps) {
                 className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${roleBadgeClass}`}
               >
                 <ShieldCheck className="h-3 w-3" />
-                {ROLE_LABELS[user.role]}
+                {t.roles[user.role]}
               </span>
             </div>
             <p className="text-[11px] text-zinc-400 truncate">{user.email}</p>
@@ -172,35 +180,33 @@ export function AppShell({ user, children }: AppShellProps) {
             className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold text-zinc-300 hover:text-white bg-zinc-900 hover:bg-red-600/90 border border-zinc-800 hover:border-red-500 transition-colors cursor-pointer disabled:opacity-50"
           >
             <LogOut className="h-4 w-4" />
-            <span>{loggingOut ? 'Cerrando sesión...' : 'Cerrar sesión'}</span>
+            <span>{loggingOut ? t.common.loggingOut : t.common.logout}</span>
           </button>
         </div>
       </aside>
 
       {/* Topbar Tablet & Mobile (< lg) */}
-      <header className="lg:hidden sticky top-0 z-30 bg-zinc-950 text-white border-b border-zinc-800 px-4 py-3 flex items-center justify-between gap-3">
-        <Link href="/" className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-orange-700 text-white shadow">
+      <header className="lg:hidden sticky top-0 z-30 bg-zinc-950 text-white border-b border-zinc-800 px-4 py-3 flex items-center justify-between gap-2">
+        <Link href="/" className="flex items-center gap-2.5 min-w-0">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-orange-700 text-white shadow shrink-0">
             <Flame className="h-4.5 w-4.5" />
           </div>
-          <div>
-            <p className="font-extrabold text-sm leading-tight">BT Restaurant</p>
-            <p className="text-[11px] text-zinc-400">
-              {user.name} · {ROLE_LABELS[user.role]}
+          <div className="min-w-0">
+            <p className="font-extrabold text-sm leading-tight truncate">
+              BT Restaurant
+            </p>
+            <p className="text-[11px] text-zinc-400 truncate">
+              {user.name} · {t.roles[user.role]}
             </p>
           </div>
         </Link>
 
-        <div className="flex items-center gap-2">
-          <span
-            className={`hidden sm:inline-flex items-center gap-1 text-[11px] font-bold uppercase px-2.5 py-1 rounded-full border ${roleBadgeClass}`}
-          >
-            {ROLE_LABELS[user.role]}
-          </span>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <PreferencesControls variant="topbar" />
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            aria-label="Abrir menú de navegación"
+            aria-label={t.nav.menuTitle}
             className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-200 hover:text-white cursor-pointer"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -214,11 +220,11 @@ export function AppShell({ user, children }: AppShellProps) {
           <div className="absolute right-0 top-0 bottom-0 w-72 max-w-[85vw] bg-zinc-950 text-zinc-100 p-4 flex flex-col justify-between shadow-2xl border-l border-zinc-800">
             <div>
               <div className="flex items-center justify-between pb-4 border-b border-zinc-800">
-                <p className="font-bold text-white">Menú BT Restaurant</p>
+                <p className="font-bold text-white">{t.nav.menuTitle}</p>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
-                  aria-label="Cerrar menú"
+                  aria-label={t.common.close}
                   className="p-1.5 rounded-lg bg-zinc-900 text-zinc-300 cursor-pointer"
                 >
                   <X className="h-5 w-5" />
@@ -251,6 +257,7 @@ export function AppShell({ user, children }: AppShellProps) {
             </div>
 
             <div className="pt-4 border-t border-zinc-800 space-y-3">
+              <PreferencesControls variant="sidebar" />
               <div className="px-2">
                 <p className="text-xs font-bold text-white">{user.name}</p>
                 <p className="text-xs text-zinc-400">{user.email}</p>
@@ -262,7 +269,7 @@ export function AppShell({ user, children }: AppShellProps) {
                 className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold bg-red-600/90 hover:bg-red-600 text-white cursor-pointer"
               >
                 <LogOut className="h-4 w-4" />
-                <span>Cerrar sesión</span>
+                <span>{t.common.logout}</span>
               </button>
             </div>
           </div>

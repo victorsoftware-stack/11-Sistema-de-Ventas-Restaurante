@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { PaymentMethod } from '@/infrastructure/db/schema';
 import { formatCop } from '@/domain/pricing';
+import { usePreferences } from './PreferencesProvider';
 
 interface PaymentModalProps {
   open: boolean;
@@ -25,28 +26,6 @@ interface PaymentModalProps {
   }) => void;
 }
 
-const METHODS: {
-  id: PaymentMethod;
-  label: string;
-  sub: string;
-  icon: React.ComponentType<{ className?: string }>;
-}[] = [
-  { id: 'CASH', label: 'Efectivo', sub: 'Billetes COP', icon: Banknote },
-  { id: 'CARD', label: 'Tarjeta', sub: 'Débito / Crédito', icon: CreditCard },
-  {
-    id: 'NEQUI_DAVIPLATA',
-    label: 'Nequi / Daviplata',
-    sub: 'QR instantáneo',
-    icon: Smartphone,
-  },
-  {
-    id: 'TRANSFER',
-    label: 'Transferencia',
-    sub: 'PSE / Bancolombia',
-    icon: Landmark,
-  },
-];
-
 const QUICK_BILLS = [20000, 50000, 100000, 200000];
 
 export function PaymentModal({
@@ -58,10 +37,33 @@ export function PaymentModal({
   onClose,
   onConfirm,
 }: PaymentModalProps) {
+  const { t } = usePreferences();
   const [method, setMethod] = useState<PaymentMethod>('CASH');
   const [cashReceived, setCashReceived] = useState<string>(String(totalCop));
 
   if (!open) return null;
+
+  const methods: {
+    id: PaymentMethod;
+    label: string;
+    sub: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }[] = [
+    { id: 'CASH', label: t.payment.cash, sub: t.payment.cashSub, icon: Banknote },
+    { id: 'CARD', label: t.payment.card, sub: t.payment.cardSub, icon: CreditCard },
+    {
+      id: 'NEQUI_DAVIPLATA',
+      label: t.payment.nequi,
+      sub: t.payment.nequiSub,
+      icon: Smartphone,
+    },
+    {
+      id: 'TRANSFER',
+      label: t.payment.transfer,
+      sub: t.payment.transferSub,
+      icon: Landmark,
+    },
+  ];
 
   const parsedReceived = Number(cashReceived) || 0;
   const effectivePaid = method === 'CASH' ? parsedReceived : totalCop;
@@ -93,14 +95,12 @@ export function PaymentModal({
             <h2 id="pay-modal-title" className="font-bold text-base">
               {title}
             </h2>
-            <p className="text-xs text-zinc-400">
-              Confirma el medio de pago en pesos colombianos
-            </p>
+            <p className="text-xs text-zinc-400">{t.payment.subtitle}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar ventana de cobro"
+            aria-label={t.common.close}
             className="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-300 cursor-pointer"
           >
             <X className="h-5 w-5" />
@@ -110,7 +110,7 @@ export function PaymentModal({
         <div className="p-5 space-y-5">
           <div className="rounded-2xl bg-orange-50 border border-orange-200/80 p-4 text-center">
             <p className="text-xs font-semibold uppercase tracking-wider text-orange-700">
-              Total a Cobrar
+              {t.payment.totalToCharge}
             </p>
             <p className="text-3xl font-extrabold text-slate-950 font-mono mt-0.5">
               {formatCop(totalCop)}{' '}
@@ -119,7 +119,7 @@ export function PaymentModal({
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
-            {METHODS.map((m) => {
+            {methods.map((m) => {
               const Icon = m.icon;
               const selected = method === m.id;
               return (
@@ -159,7 +159,7 @@ export function PaymentModal({
                   htmlFor="cash-received"
                   className="block text-xs font-bold text-slate-700 mb-1.5"
                 >
-                  Monto recibido en efectivo (COP)
+                  {t.payment.cashReceivedLabel}
                 </label>
                 <input
                   id="cash-received"
@@ -178,7 +178,7 @@ export function PaymentModal({
                   onClick={() => setCashReceived(String(totalCop))}
                   className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-stone-100 hover:bg-stone-200 text-slate-800 cursor-pointer"
                 >
-                  Exacto
+                  {t.payment.exact}
                 </button>
                 {QUICK_BILLS.map((bill) => (
                   <button
@@ -199,7 +199,9 @@ export function PaymentModal({
                     : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                 }`}
               >
-                <span>{insufficient ? 'Falta por cubrir:' : 'Cambio / Vueltas:'}</span>
+                <span>
+                  {insufficient ? t.payment.missingAmount : t.payment.change}
+                </span>
                 <span className="font-mono text-base">
                   {insufficient
                     ? formatCop(totalCop - parsedReceived)
@@ -225,7 +227,7 @@ export function PaymentModal({
             onClick={onClose}
             className="px-4 py-2.5 rounded-xl text-xs font-bold text-stone-700 hover:bg-stone-200 cursor-pointer"
           >
-            Cancelar
+            {t.common.cancel}
           </button>
           <button
             type="submit"
@@ -233,7 +235,7 @@ export function PaymentModal({
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/20 disabled:opacity-50 cursor-pointer"
           >
             <CheckCircle2 className="h-4 w-4" />
-            <span>{submitting ? 'Registrando pago...' : 'Confirmar Pago'}</span>
+            <span>{submitting ? t.payment.processing : t.payment.confirmPay}</span>
           </button>
         </div>
       </form>

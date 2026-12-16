@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { CheckCircle2, ShieldCheck, UserPlus, X } from 'lucide-react';
 import type { AuthUser, StaffUserDto } from '@/types/pos';
 import type { UserRole } from '@/infrastructure/db/schema';
-import { ROLE_DESCRIPTIONS, ROLE_LABELS } from '@/domain/rbac';
+import { usePreferences } from './PreferencesProvider';
 
 interface UsersAdminClientProps {
   currentUser: AuthUser;
@@ -15,6 +15,7 @@ export function UsersAdminClient({
   currentUser,
   initialUsers,
 }: UsersAdminClientProps) {
+  const { t } = usePreferences();
   const [staff, setStaff] = useState<StaffUserDto[]>(initialUsers);
   const [showModal, setShowModal] = useState(false);
   const [name, setName] = useState('');
@@ -53,7 +54,7 @@ export function UsersAdminClient({
       setEmail('');
       setPassword('');
       await refresh();
-      setToast(`Cuenta creada para ${data.user.name} (${ROLE_LABELS[data.user.role as UserRole]}).`);
+      setToast(`${data.user.name} (${t.roles[data.user.role as UserRole]}).`);
       setTimeout(() => setToast(null), 4000);
     } finally {
       setCreating(false);
@@ -89,10 +90,10 @@ export function UsersAdminClient({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950">
-            Personal & Control de Roles (RBAC)
+            {t.usersAdmin.title}
           </h1>
           <p className="text-xs sm:text-sm text-stone-500">
-            Administra accesos para Administrador, Cajero y Mesero en BT Restaurant
+            {t.usersAdmin.subtitle}
           </p>
         </div>
 
@@ -105,7 +106,7 @@ export function UsersAdminClient({
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white px-4 py-2.5 text-xs font-bold shadow cursor-pointer"
         >
           <UserPlus className="h-4 w-4" />
-          <span>Nuevo Colaborador</span>
+          <span>{t.usersAdmin.newStaff}</span>
         </button>
       </div>
 
@@ -118,9 +119,9 @@ export function UsersAdminClient({
           >
             <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-950">
               <ShieldCheck className="h-4 w-4 text-orange-600" />
-              <span>{ROLE_LABELS[r]}</span>
+              <span>{t.roles[r]}</span>
             </div>
-            <p className="text-xs text-stone-500">{ROLE_DESCRIPTIONS[r]}</p>
+            <p className="text-xs text-stone-500">{t.roles[`${r}_DESC`]}</p>
           </div>
         ))}
       </div>
@@ -139,7 +140,7 @@ export function UsersAdminClient({
                   <p className="font-extrabold text-sm text-slate-950">{u.name}</p>
                   {isSelf && (
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">
-                      Tu cuenta
+                      {t.usersAdmin.yourAccount}
                     </span>
                   )}
                   <span
@@ -149,7 +150,7 @@ export function UsersAdminClient({
                         : 'bg-red-100 text-red-800'
                     }`}
                   >
-                    {u.active ? 'Activo' : 'Inactivo'}
+                    {u.active ? t.usersAdmin.active : t.usersAdmin.inactive}
                   </span>
                 </div>
                 <p className="text-xs text-stone-500">{u.email}</p>
@@ -180,7 +181,7 @@ export function UsersAdminClient({
                       : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
                   }`}
                 >
-                  {u.active ? 'Desactivar' : 'Reactivar'}
+                  {u.active ? t.usersAdmin.deactivate : t.usersAdmin.reactivate}
                 </button>
               </div>
             </div>

@@ -14,6 +14,7 @@ import type { TableStatus } from '@/infrastructure/db/schema';
 import { formatCop } from '@/domain/pricing';
 import { ORDER_STATUS_LABELS } from '@/domain/order-rules';
 import { hasPermission } from '@/domain/rbac';
+import { usePreferences } from './PreferencesProvider';
 import { PaymentModal } from './PaymentModal';
 import { ReceiptModal } from './ReceiptModal';
 
@@ -44,6 +45,7 @@ const STATUS_META: Record<
 };
 
 export function TablesClient({ user, initialTables }: TablesClientProps) {
+  const { t } = usePreferences();
   const [tables, setTables] = useState<DiningTableDto[]>(initialTables);
   const [zoneFilter, setZoneFilter] = useState<string>('ALL');
   const [loadingId, setLoadingId] = useState<number | null>(null);
@@ -119,7 +121,7 @@ export function TablesClient({ user, initialTables }: TablesClientProps) {
       });
       setPayingTable(null);
       await refreshTables();
-      setToast(`${payingTable.name} cobrada y liberada correctamente.`);
+      setToast(`${payingTable.name} ${t.tables.paidToast}`);
       setTimeout(() => setToast(null), 4000);
     } catch {
       setPayError('Error de red al procesar el pago.');
@@ -143,11 +145,9 @@ export function TablesClient({ user, initialTables }: TablesClientProps) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950">
-            Salón & Mapa de Mesas
+            {t.tables.title}
           </h1>
-          <p className="text-xs sm:text-sm text-stone-500">
-            Control en vivo de ocupación, reservas y cuentas abiertas en BT Restaurant
-          </p>
+          <p className="text-xs sm:text-sm text-stone-500">{t.tables.subtitle}</p>
         </div>
 
         <button
@@ -156,26 +156,26 @@ export function TablesClient({ user, initialTables }: TablesClientProps) {
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-white border border-stone-200 hover:border-orange-400 px-4 py-2 text-xs font-bold text-slate-800 shadow-2xs cursor-pointer"
         >
           <RefreshCw className="h-3.5 w-3.5" />
-          <span>Actualizar estado</span>
+          <span>{t.tables.refreshBtn}</span>
         </button>
       </div>
 
       {/* Resumen rápido */}
       <div className="grid grid-cols-3 gap-3">
         <div className="rounded-2xl bg-white border border-stone-200 p-4">
-          <p className="text-xs font-bold text-emerald-700">Libres</p>
+          <p className="text-xs font-bold text-emerald-700">{t.tables.free}</p>
           <p className="text-2xl font-extrabold font-mono text-slate-950 mt-1">
             {freeCount}
           </p>
         </div>
         <div className="rounded-2xl bg-white border border-stone-200 p-4">
-          <p className="text-xs font-bold text-red-700">Ocupadas</p>
+          <p className="text-xs font-bold text-red-700">{t.tables.occupied}</p>
           <p className="text-2xl font-extrabold font-mono text-slate-950 mt-1">
             {occupiedCount}
           </p>
         </div>
         <div className="rounded-2xl bg-white border border-stone-200 p-4">
-          <p className="text-xs font-bold text-amber-700">Reservadas</p>
+          <p className="text-xs font-bold text-amber-700">{t.tables.reserved}</p>
           <p className="text-2xl font-extrabold font-mono text-slate-950 mt-1">
             {reservedCount}
           </p>
@@ -193,7 +193,7 @@ export function TablesClient({ user, initialTables }: TablesClientProps) {
               : 'bg-white border border-stone-200 text-stone-600'
           }`}
         >
-          Todas las zonas ({tables.length})
+          {t.tables.allZones} ({tables.length})
         </button>
         {zones.map((zone) => (
           <button
@@ -239,7 +239,9 @@ export function TablesClient({ user, initialTables }: TablesClientProps) {
 
                 <div className="flex items-center gap-1.5 text-xs text-stone-500 font-medium">
                   <Users className="h-3.5 w-3.5" />
-                  <span>Capacidad: {table.capacity} personas</span>
+                  <span>
+                    {t.tables.capacity} {table.capacity} {t.tables.people}
+                  </span>
                 </div>
 
                 {table.activeOrder ? (
@@ -263,7 +265,7 @@ export function TablesClient({ user, initialTables }: TablesClientProps) {
                   </div>
                 ) : (
                   <div className="rounded-xl bg-stone-50 border border-dashed border-stone-200 p-3 text-xs text-stone-500">
-                    Sin orden activa en esta mesa.
+                    {t.tables.noActiveOrder}
                   </div>
                 )}
               </div>
@@ -275,7 +277,7 @@ export function TablesClient({ user, initialTables }: TablesClientProps) {
                     className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white py-2 px-3 text-xs font-bold"
                   >
                     <PlusCircle className="h-3.5 w-3.5" />
-                    <span>Tomar Pedido</span>
+                    <span>{t.tables.takeOrder}</span>
                   </Link>
 
                   {table.activeOrder && canPay && (
@@ -288,7 +290,7 @@ export function TablesClient({ user, initialTables }: TablesClientProps) {
                       className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-3 text-xs font-bold cursor-pointer"
                     >
                       <CreditCard className="h-3.5 w-3.5" />
-                      <span>Cobrar</span>
+                      <span>{t.tables.charge}</span>
                     </button>
                   )}
                 </div>

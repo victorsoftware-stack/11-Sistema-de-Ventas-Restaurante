@@ -16,6 +16,7 @@ import {
   SERVICE_TYPE_LABELS,
 } from '@/domain/order-rules';
 import { hasPermission } from '@/domain/rbac';
+import { usePreferences } from './PreferencesProvider';
 import { PaymentModal } from './PaymentModal';
 import { ReceiptModal } from './ReceiptModal';
 
@@ -25,6 +26,7 @@ interface HistoryClientProps {
 }
 
 export function HistoryClient({ user, initialOrders }: HistoryClientProps) {
+  const { t, dateLocale } = usePreferences();
   const [orders, setOrders] = useState<OrderDto[]>(initialOrders);
   const [filter, setFilter] = useState<'ALL' | 'ACTIVE' | 'PAID' | 'CANCELLED'>('ALL');
   const [query, setQuery] = useState('');
@@ -123,10 +125,10 @@ export function HistoryClient({ user, initialOrders }: HistoryClientProps) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950">
-            Historial de Ventas & Tickets
+            {t.history.title}
           </h1>
           <p className="text-xs sm:text-sm text-stone-500">
-            Consulta comprobantes en COP, cobra cuentas abiertas o imprime recibos
+            {t.history.subtitle}
           </p>
         </div>
 
@@ -136,7 +138,7 @@ export function HistoryClient({ user, initialOrders }: HistoryClientProps) {
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-white border border-stone-200 hover:border-orange-400 px-4 py-2 text-xs font-bold text-slate-800 cursor-pointer"
         >
           <RefreshCw className="h-3.5 w-3.5" />
-          <span>Actualizar</span>
+          <span>{t.common.refresh}</span>
         </button>
       </div>
 
@@ -144,10 +146,10 @@ export function HistoryClient({ user, initialOrders }: HistoryClientProps) {
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           {(
             [
-              { id: 'ALL', label: 'Todas' },
-              { id: 'ACTIVE', label: 'Activas' },
-              { id: 'PAID', label: 'Pagadas' },
-              { id: 'CANCELLED', label: 'Anuladas' },
+              { id: 'ALL', label: t.history.all },
+              { id: 'ACTIVE', label: t.history.active },
+              { id: 'PAID', label: t.history.paid },
+              { id: 'CANCELLED', label: t.history.cancelled },
             ] as const
           ).map((tab) => (
             <button
@@ -171,7 +173,7 @@ export function HistoryClient({ user, initialOrders }: HistoryClientProps) {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar folio, cliente o mesa..."
+            placeholder={t.history.searchPlaceholder}
             className="w-full rounded-xl border border-stone-300 bg-white pl-9 pr-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
           />
         </div>
@@ -181,7 +183,7 @@ export function HistoryClient({ user, initialOrders }: HistoryClientProps) {
       <div className="space-y-3">
         {filtered.length === 0 ? (
           <div className="rounded-2xl bg-white border border-stone-200 p-10 text-center text-sm text-stone-500">
-            No se encontraron órdenes con los filtros seleccionados.
+            {t.history.empty}
           </div>
         ) : (
           filtered.map((order) => {
@@ -222,12 +224,14 @@ export function HistoryClient({ user, initialOrders }: HistoryClientProps) {
                   </p>
 
                   <p className="text-[11px] text-stone-400">
-                    {new Date(order.createdAt).toLocaleString('es-CO', {
+                    {new Date(order.createdAt).toLocaleString(dateLocale, {
                       dateStyle: 'medium',
                       timeStyle: 'short',
                     })}{' '}
-                    · Atendió: {order.createdByName}
-                    {order.customerName ? ` · Cliente: ${order.customerName}` : ''}
+                    · {t.history.servedBy} {order.createdByName}
+                    {order.customerName
+                      ? ` · ${t.history.customer} ${order.customerName}`
+                      : ''}
                   </p>
                 </div>
 
@@ -248,7 +252,7 @@ export function HistoryClient({ user, initialOrders }: HistoryClientProps) {
                       className="inline-flex items-center gap-1 rounded-xl bg-stone-100 hover:bg-stone-200 text-slate-800 px-3 py-2 text-xs font-bold cursor-pointer"
                     >
                       <ReceiptText className="h-3.5 w-3.5" />
-                      <span>Ticket</span>
+                      <span>{t.history.ticket}</span>
                     </button>
 
                     {isActive && canPay && (
@@ -261,7 +265,7 @@ export function HistoryClient({ user, initialOrders }: HistoryClientProps) {
                         className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 text-xs font-bold cursor-pointer"
                       >
                         <CreditCard className="h-3.5 w-3.5" />
-                        <span>Cobrar</span>
+                        <span>{t.history.charge}</span>
                       </button>
                     )}
 
